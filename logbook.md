@@ -1,5 +1,7 @@
 # Project logbook
 
+*English version. [Leer en español](logbook.es.md).*
+
 Project: the real contribution margin of an ice cream distributor,
 using SQL and Python on its ERP database (Odoo 19).
 Database: production, always in read-only mode.

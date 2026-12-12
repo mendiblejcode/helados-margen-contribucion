@@ -35,7 +35,7 @@ El reporte anterior calculaba el margen con supuestos que no correspondían a la
 | 5. Investigar | Python + SQL | Explicar por qué sube el margen en abril y por qué baja en octubre, hasta llegar a las facturas puntuales. |
 | 6. Visualizar | Power BI | Tablero con resumen, tendencia, sedes, listas y productos. |
 
-Todo el proceso, paso a paso y con los errores que cometí y cómo los corregí, está en la [**bitácora**](logbook.md) (en inglés).
+Todo el proceso, paso a paso y con los errores que cometí y cómo los corregí, está en la [**bitácora**](logbook.es.md) (también [en inglés](logbook.md)).
 
 ### Reglas de cálculo
 
@@ -68,7 +68,8 @@ Todo el proceso, paso a paso y con los errores que cometí y cómo los corregí,
 ├── python/       Cuaderno Jupyter con el cálculo de todos los meses
 ├── powerbi/      Tema de colores y capturas del tablero
 ├── docs/         Contexto del negocio (en inglés)
-├── logbook.md    Bitácora del proyecto (en inglés): qué hice, qué aprendí y qué comprobé en cada paso
+├── logbook.es.md Bitácora del proyecto: qué hice, qué aprendí y qué comprobé en cada paso
+├── logbook.md    La misma bitácora en inglés
 └── data/         (no se sube) Datos crudos exportados de Odoo
 ```
 

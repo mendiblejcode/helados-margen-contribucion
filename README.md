@@ -34,7 +34,7 @@ The previous report calculated the margin on assumptions that did not reflect re
 | 5. Investigate | Python + SQL | Explain why the margin rises in April and drops in October, down to the individual invoices. |
 | 6. Visualize | Power BI | Dashboard with summary, trend, branches, pricelists and products. |
 
-The whole process, step by step, including the mistakes I made and how I fixed them, is in the [**project logbook**](logbook.md).
+The whole process, step by step, including the mistakes I made and how I fixed them, is in the [**project logbook**](logbook.md) (also available [in Spanish](logbook.es.md)).
 
 ### Calculation rules
 
@@ -71,6 +71,7 @@ All amounts are in Colombian pesos (COP). "M" means millions of pesos.
 ├── powerbi/      Color theme and dashboard screenshots
 ├── docs/         Business context
 ├── logbook.md    Project logbook: what I applied, learned and checked at each step
+├── logbook.es.md Spanish version of the logbook
 └── data/         (not uploaded) Raw data exported from Odoo
 ```
 
