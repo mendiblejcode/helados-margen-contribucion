@@ -1,0 +1,18 @@
+{
+  "name": "Helados Colombia",
+  "dataColors": ["#1551CC", "#E3000F", "#FFD800", "#0B2E73", "#7A9BE6", "#F28B91"],
+  "background": "#FFFFFF",
+  "foreground": "#1A1A1A",
+  "tableAccent": "#1551CC",
+  "textClasses": {
+    "title": { "color": "#1551CC" },
+    "callout": { "color": "#1551CC" }
+  },
+  "visualStyles": {
+    "page": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#F4F6FB" } }, "transparency": 0 }]
+      }
+    }
+  }
+}

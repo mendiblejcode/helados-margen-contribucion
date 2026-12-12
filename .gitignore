@@ -1,0 +1,5 @@
+# Datos crudos de la empresa: nunca se suben
+data/
+*.xlsx
+~$*
+*.pbix
