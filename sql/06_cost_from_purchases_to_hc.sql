@@ -1,10 +1,10 @@
--- 06_costo_compras_a_hc.sql
--- Fase: 5. Costo
--- Pregunta: ¿Cuánto le cuesta a CONHELA cada producto (base de HC + ICUI)?
--- Base: producción (Odoo 19), solo lectura
--- Fecha: 10-dic-2026
+-- 06_cost_from_purchases_to_hc.sql
+-- Phase: 5. Cost
+-- Question: How much does each product cost CONHELA (HC base + ICUI)?
+-- Database: production (Odoo 19), read-only
+-- Date: 10-Dec-2026
 
--- 06a ¿Cuál es el contacto (partner) de cada empresa?
+-- 06a What is each company's contact (partner)?
 SELECT c.id AS empresa_id,
        c.name AS empresa,
        c.partner_id AS contacto_id
@@ -18,10 +18,10 @@ ORDER BY c.id;
          35 | CONHELA G.              |       86383
          36 | CONHELA S.A.S           |      115025*/
 
--- Resultado: HELADOS COLOMBIA S.A.S. (empresa 1) tiene contacto_id = 1.
--- En las facturas de compra de CONHELA, HC aparece como partner_id = 1.
+-- Result: HELADOS COLOMBIA S.A.S. (company 1) has contacto_id = 1.
+-- On CONHELA's vendor bills, HC appears as partner_id = 1.
 
--- 06b Compras de CONHELA a HC en octubre 2026
+-- 06b CONHELA's purchases from HC in October 2026
 
 SELECT move_type,
        count(*) AS documentos,
@@ -39,11 +39,11 @@ GROUP BY move_type;
  in_invoice |          7 |    -417616145
 (1 row)*/
 
--- Resultado: CONHELA registró 7 facturas de compra a HC en octubre por -$417.616.145
--- (negativo: es plata que sale). Sin notas crédito de HC.
--- No cuadra con las ventas de HC en octubre (10 facturas, ~$329,6 M): hay que conciliar.
+-- Result: CONHELA recorded 7 vendor bills from HC in October for -COP 417,616,145
+-- (negative: it is money going out). No credit notes from HC.
+-- It does not match HC's October sales (10 invoices, ~COP 329.6 M): it needs reconciling.
 
--- 06c Ventas de HC a CONHELA en octubre 2026 (una fila por factura)
+-- 06c HC's sales to CONHELA in October 2026 (one row per invoice)
 SELECT name  AS factura,
        move_type AS tipo,
        invoice_date AS fecha,
@@ -67,11 +67,11 @@ ORDER BY invoice_date, name;
  HCOD1360 | out_invoice | 2026-10-31 |      36844974
 (6 rows)*/
 
--- Resultado: HC le facturó a CONHELA 6 facturas en octubre por $327.616.144.
--- CONHELA registró 7 compras a HC por $417.616.145: diferencia de 1 factura y $90.000.001.
--- Hipótesis: un cobro fijo de HC a CONHELA (valores de manejo), no compra de helado.
+-- Result: HC invoiced CONHELA 6 invoices in October for COP 327,616,144.
+-- CONHELA recorded 7 purchases from HC for COP 417,616,145: a difference of 1 invoice and COP 90,000,001.
+-- Hypothesis: a fixed charge from HC to CONHELA (handling fees), not an ice cream purchase.
 
--- 06d Compras de CONHELA a HC en octubre (una fila por factura)
+-- 06d CONHELA's purchases from HC in October (one row per invoice)
 SELECT name AS factura_conhela,
        ref AS factura_hc,
        invoice_date AS fecha,
@@ -93,11 +93,11 @@ ORDER BY invoice_date, name;
  BILL/2026/10/0322 | HCOD1359   | 2026-10-31 |     -90000000
  BILL/2026/10/0355 | HCOD1360   | 2026-10-31 |     -36844974*/
 
--- Resultado: 7 compras de CONHELA a HC. 6 cuadran al peso con las ventas de HC (06c).
--- La que sobra: BILL/2026/10/0322 = HCOD1359, 31-oct-2026, exactamente $90.000.000.
--- HCOD1359 no aparece en las ventas de HC a CONHELA de octubre (06c): hay que buscarla en HC.
+-- Result: 7 CONHELA purchases from HC. 6 match HC's sales to the peso (06c).
+-- The extra one: BILL/2026/10/0322 = HCOD1359, 31-Oct-2026, exactly COP 90,000,000.
+-- HCOD1359 does not appear in HC's October sales to CONHELA (06c): it has to be looked up at HC.
 
--- 06e ¿Dónde está HCOD1359 y cómo está registrada?
+-- 06e Where is HCOD1359 and how is it recorded?
 SELECT m.name AS factura,
        m.company_id AS empresa,
        m.partner_id AS partner,
@@ -115,11 +115,11 @@ WHERE m.name = 'HCOD1359'
  BILL/2026/10/0322 |      36 |       1 | in_invoice  | posted | 2026-10-31 |     -90000000
 (2 rows)*/
 
--- Resultado: HCOD1359 existe en las dos empresas con el mismo valor ($90.000.000),
--- pero con fechas distintas: HC la fechó el 1-nov-2026 y CONHELA la registró el 31-oct-2026.
--- Por eso no salió en las ventas de HC de octubre (06c). Problema de corte de periodo entre empresas.
+-- Result: HCOD1359 exists in both companies with the same amount (COP 90,000,000),
+-- but with different dates: HC dated it 1-Nov-2026 and CONHELA recorded it on 31-Oct-2026.
+-- That is why it did not show up in HC's October sales (06c). An intercompany period cut-off problem.
 
--- 06f ¿Qué productos o servicios cobra HCOD1359?
+-- 06f Which products or services does HCOD1359 charge for?
 SELECT pt.name->>'es_CO' AS producto,
        l.name AS descripcion,
        pp.default_code AS codigo,
@@ -138,10 +138,10 @@ WHERE m.name = 'HCOD1359'
  Producto Genérico Servicio | Bodegaje                  | 200-03-302 |     1.00 |         36000000
 (3 rows)*/
 
--- Resultado: los 3 servicios de HCOD1359 son: Mantenimiento $50.250.000, Bodegaje $36.000.000 y Servicios Administrativos $3.750.000.
--- Son los "valores de manejo" que HC le cobra a CONHELA: gastos operativos, no costo de helado.
+-- Result: the 3 services on HCOD1359 are: Maintenance COP 50,250,000, Storage COP 36,000,000 and Administrative services COP 3,750,000.
+-- They are the "handling fees" HC charges CONHELA: operating expenses, not ice cream cost.
 
--- 06g Costo unitario de cada producto de helado (compras de CONHELA a HC, octubre)
+-- 06g Unit cost of each ice cream product (CONHELA purchases from HC, October)
 SELECT pp.default_code AS codigo,
        pt.name->>'es_CO' AS producto,
        sum(l.quantity) AS unidades_compradas,
@@ -264,13 +264,13 @@ ORDER BY pp.default_code;
 (97 rows)
  */
  
- -- Resultado: 97 productos de helado comprados por CONHELA a HC en octubre, con su costo.
--- Costo = base unitaria x 1,20 (base de HC + ICUI 20%).
--- Comprobación: Choqui Cono base 647,48 / costo 776,98, igual que en noviembre.
--- El costo varía por sabor dentro de una familia: se calcula por producto, no por familia.
--- Paleta de agua 100-01-001: base 251,80 (la cifra que usaba el reporte anterior) / costo real 302,16.
+ -- Result: 97 ice cream products purchased by CONHELA from HC in October, with their cost.
+-- Cost = unit base x 1.20 (HC base + 20% ICUI).
+-- Check: Choqui Cono base 647.48 / cost 776.98, same as in November.
+-- Cost varies by flavor within a family: it is calculated per product, not per family.
+-- Paleta de agua 100-01-001: base 251.80 (the figure the previous report used) / real cost 302.16.
 
--- 06h ¿Cuánta venta de helado de octubre no tiene costo de octubre?
+-- 06h How much of October's ice cream sales has no October cost?
 WITH lineas AS (
     SELECT l.id AS linea_id,
            l.product_id AS producto_id,
@@ -314,12 +314,12 @@ GROUP BY tiene_costo;
  sin costo de octubre |        22 |   1011 |       11622770
 (2 rows)*/
 
--- Resultado: 97 productos con costo de octubre ($594.313.622, 98,1% de la venta de helado).
--- 22 productos vendidos sin compra en octubre ($11.622.770, 1,9%).
--- Total 32.077 líneas, $605.936.392 (cuadra con la 05c).
--- Sin costo, su margen saldría del 100% e inflaría el margen total: hay que darles un costo.
+-- Result: 97 products with an October cost (COP 594,313,622, 98.1% of ice cream sales).
+-- 22 products sold with no purchase in October (COP 11,622,770, 1.9%).
+-- Total 32,077 lines, COP 605,936,392 (matches 05c).
+-- Without a cost, their margin would be 100% and inflate the total margin: they need a cost.
 
--- 06i ¿Qué productos se vendieron en octubre sin compra en octubre?
+-- 06i Which products were sold in October without a purchase in October?
 WITH lineas AS (SELECT l.id AS linea_id,
            l.product_id AS producto_id,
            -l.balance AS venta
@@ -383,12 +383,12 @@ ORDER BY ventas_sin_iva DESC;
  100-47-018 | Helado 5 Lts                |      2 |              0
 (22 rows)
 */
--- Resultado: 22 productos vendidos en octubre sin compra ese mes ($11.622.770).
--- Son sabores y presentaciones de poca venta: bolis, helados de 5 y 10 Lts (sobre todo Gourmet), vasos litro y algunos sabores de paletas y vasos. Se compran por lotes que duran varias semanas.
--- 100-47-018 suma $0 (factura y nota crédito que se anulan).
--- Solución: usar el costo de la última compra antes de octubre.
+-- Result: 22 products sold in October with no purchase that month (COP 11,622,770).
+-- They are low-volume flavors and presentations: bolis, 5 and 10 Lts tubs (mostly Gourmet), liter cups and some popsicle and cup flavors. They are bought in batches that last several weeks.
+-- 100-47-018 adds up to COP 0 (an invoice and a credit note that cancel out).
+-- Solution: use the cost of the last purchase before October.
 
--- 06j Costo de la última compra antes de octubre para los productos sin compra en octubre
+-- 06j Cost of the last purchase before October for products with no October purchase
 WITH lineas AS (SELECT l.id AS linea_id,
            l.product_id AS producto_id,
            -l.balance AS venta
@@ -469,7 +469,7 @@ ORDER BY ventas_sin_iva DESC;
  100-04-004 | Paleta de Agua Fruta        |           4370 | 2025-12-05          |              442.66
  100-47-018 | Helado 5 Lts                |              0 | 2026-07-30          |            17697.84
 (22 rows)*/
--- Resultado: los 22 productos sin compra en octubre tienen una compra anterior.
--- La mayoría de septiembre; los de 5 y 10 Lts, de junio a agosto (rotan más lento).
--- 100-04-004 tiene la última compra en dic-2025, pero solo vendió $4.370.
--- Con esto, el 100% de la venta de helado de octubre tiene costo.
+-- Result: the 22 products with no October purchase all have an earlier purchase.
+-- Most from September; the 5 and 10 Lts ones from June to August (they turn over more slowly).
+-- 100-04-004 has its last purchase in Dec-2025, but sold only COP 4,370.
+-- With this, 100% of October's ice cream sales has a cost.

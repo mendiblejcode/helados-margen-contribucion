@@ -1,12 +1,12 @@
--- 08_margen_por_producto_y_lista.sql
--- Fase: 6. Análisis
--- Pregunta: ¿Cuál es el margen de cada producto dentro de cada lista de precios?
---           (columnas del reporte anterior: unidades, % del producto, precio, costo,
---            Mc unitario, Mc%, participación y ponderación)
--- Base: producción (Odoo 19), solo lectura
--- Fecha: 10-dic-2026
+-- 08_margin_by_product_and_pricelist.sql
+-- Phase: 6. Analysis
+-- Question: What is the margin of each product within each pricelist?
+--           (the previous report's columns: units, % of product, price, cost,
+--            unit CM, CM%, share and weighting)
+-- Database: production (Odoo 19), read-only
+-- Date: 10-Dec-2026
 
--- 08 Margen por producto y lista. Muestra: Mayorista
+-- 08 Margin by product and pricelist. Sample: Wholesale
 WITH lineas AS (
     SELECT l.id AS linea_id,
            l.move_id AS documento_id,
@@ -228,11 +228,11 @@ ORDER BY v.venta DESC;
  100-49-007 | Helado 10 Lts Sencillo      |        1 |                   4.8 |       64705.88 |       34618.71 |    30087.17 |   46.5 |              0.02 |            0.01
  100-43-008 | Galleta con Helado          |        3 |                 100.0 |        1848.74 |         949.64 |      899.10 |   48.6 |              0.00 |            0.00
  100-04-004 | Paleta de Agua Fruta        |        4 |                 100.0 |        1092.44 |         442.66 |      649.78 |   59.5 |              0.00 |            0.00
- 100-47-018 | Helado 5 Lts                |        0 |                       |                |                |             |        |              0.00 |            0.00/*
+ 100-47-018 | Helado 5 Lts                |        0 |                       |                |                |             |        |              0.00 |            0.00*/
 
- -- Resultado (lista Mayorista, octubre 2026): 115 productos.
--- Comprobación: participación suma 100,0% y ponderación suma 49,64% (≈ 49,7% de la 07, por redondeo).
--- Choqui Cono: costo 776,98, igual que la 06g.
--- Vasito Colombia Paq x6: 32% de la venta y 16,8 puntos de los 49,7 del margen de la lista.
--- Paletas de agua: el menor margen entre los grandes (36-40%, a ~$500). El reporte anterior las tenía en 65%.
--- Mayor margen: Paleta de Agua Fruta 60,5%, Vaso Sorpresa 56,6%, Choqui Cono 55,9%, Galleta 55,6%.
+ -- Result (Wholesale pricelist, October 2026): 115 products.
+-- Check: share adds up to 100.0% and weighting adds up to 49.64% (≈ 49.7% in 07, rounding).
+-- Choqui Cono: cost 776.98, same as 06g.
+-- Vasito Colombia Paq x6: 32% of sales and 16.8 of the list's 49.7 margin points.
+-- Water popsicles: the lowest margin among the big products (36-40%, at ~COP 500). The previous report had them at 65%.
+-- Highest margin: Paleta de Agua Fruta 60.5%, Vaso Sorpresa 56.6%, Choqui Cono 55.9%, Galleta 55.6%.

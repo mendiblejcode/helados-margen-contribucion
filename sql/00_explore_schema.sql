@@ -1,22 +1,22 @@
--- 00_explorar_esquema.sql
--- Fase: 2. Entender los datos
--- Pregunta: ¿Qué tablas y columnas tiene la base de datos de Odoo
---           y dónde está la información de ventas?
--- Por qué primero: antes de consultar datos hay que saber dónde están
---                  y qué significa cada columna.
--- Base: producción (Odoo 19), solo lectura
--- Fecha: 9-dic-2026
+-- 00_explore_schema.sql
+-- Phase: 2. Understanding the data
+-- Question: What tables and columns does the Odoo database have,
+--           and where is the sales information?
+-- Why first: before querying data you need to know where it lives
+--            and what each column means.
+-- Database: production (Odoo 19), read-only
+-- Date: 9-Dec-2026
 
--- Siempre al entrar a psql:
+-- Always when entering psql:
 SET default_transaction_read_only = on;
 
--- ¿Cuántas tablas hay?
+-- How many tables are there?
 SELECT count(*) AS tablas
 FROM information_schema.tables
 WHERE table_schema = 'public';
--- Resultado: 1.199 tablas.
+-- Result: 1,199 tables.
 
--- 2.2 ¿De qué módulos son?
+-- 2.2 Which modules do they belong to?
 SELECT split_part(table_name, '_', 1) AS modulo,
        count(*)                       AS tablas
 FROM information_schema.tables
@@ -24,7 +24,7 @@ WHERE table_schema = 'public'
 GROUP BY 1
 ORDER BY 2 DESC
 LIMIT 20;
--- Resultado: 
+-- Result:
  /*   modulo   | tablas 
 -----------+--------
  account   |    171
@@ -48,10 +48,10 @@ LIMIT 20;
  loyalty   |     16
  payment   |     15
 (20 rows)*/
--- Resultado: account es el módulo con más tablas (171). Para márgenes
--- interesan: account (facturas), sale (órdenes), pos (cajas), product (productos y listas de precios) y res (clientes, empresas).
+-- Result: account is the module with the most tables (171). For margins
+-- the relevant ones are: account (invoices), sale (orders), pos (cash registers), product (products and pricelists) and res (customers, companies).
 
--- 2.3 ¿que tablas de factura hay?
+-- 2.3 What invoice tables are there?
 SELECT relname    AS tabla,
        n_live_tup AS filas_aprox
 FROM pg_stat_user_tables
@@ -81,12 +81,12 @@ ORDER BY n_live_tup DESC;
  account_move_account_resequence_wizard_rel      |           0
  account_move_send_batch_wizard                  |           0
 (21 rows) */
--- Resultado: account_move (documentos, 5,2 M) y account_move_line
--- (líneas, 12,9 M) son las tablas principales. ~2,5 líneas por documento:
--- no todas son productos (también impuestos y cuentas por cobrar).
--- Los impuestos de cada línea están en account_move_line_account_tax_rel.
+-- Result: account_move (documents, 5.2 M) and account_move_line
+-- (lines, 12.9 M) are the main tables. ~2.5 lines per document:
+-- not all of them are products (also taxes and receivables).
+-- The taxes of each line are in account_move_line_account_tax_rel.
 
--- 2.4 ¿qué columnas tiene account_move?
+-- 2.4 What columns does account_move have?
 SELECT c.column_name AS columna,
        c.data_type   AS tipo,
        COALESCE(f.field_description->>'es_CO',
@@ -236,12 +236,12 @@ ORDER BY c.ordinal_position;
  l10n_co_dian_claim_reason                       | character varying           | Motivo de la Reclamación
  pos_amount_unsettled                            | numeric                     | Importe a pagar en el PdV
 (136 rows)*/
---resultado: las columnas utilies para este anlisis son solo 12 que son las siguientes 'id' - numero interno unico de cada documento con este se podran unir otras tablas, 
--- 'name' - numero de la factura, 'move_type' - si es factura de venta, nota credito, compra o asiento, 'state' - si se encuentra en borrador, publicado o cancelado, 
--- 'company_id' - compania, 'partner_id' - el cliente, 'invoice_date' - fecha sin hora, 'create_date' - fecha con hora en UTC, 'amount_untaxed_signed' - valor sin IVA positivo o negativo, 
--- 'reversed_entry_id' - que factura anula la notacredito, 'team_id' - a que sede pertenece, 'x_studio_es_preferencial' - ordenes preferenciales
+-- Result: only 12 columns are useful for this analysis: 'id' - unique internal number of each document, used to join other tables,
+-- 'name' - invoice number, 'move_type' - whether it is a sales invoice, credit note, purchase or journal entry, 'state' - whether it is draft, posted or cancelled,
+-- 'company_id' - company, 'partner_id' - the customer, 'invoice_date' - date without time, 'create_date' - date with time in UTC, 'amount_untaxed_signed' - amount excluding VAT, positive or negative,
+-- 'reversed_entry_id' - which invoice the credit note reverses, 'team_id' - which branch it belongs to, 'x_studio_es_preferencial' - preferential orders
 
--- 2.5 ¿qué columnas tiene account_move_line?
+-- 2.5 What columns does account_move_line have?
 SELECT c.column_name AS columna,
        c.data_type   AS tipo,
        COALESCE(f.field_description->>'es_CO',
@@ -332,16 +332,16 @@ ORDER BY c.ordinal_position;
  extra_tax_data                | jsonb                       | Datos adicionales sobre impuestos
  employee_bank_account_id      | integer                     | Cuenta bancaria del empleado
 (76 rows)*/
--- Resultado: account_move_line tiene las siguientes columnas útiles para este análisis:
--- 'move_id' - a qué documento pertenece la línea; es el 'id' de account_move,
--- 'product_id' - qué producto se vendió, 'quantity' - cuántas unidades
--- 'price_unit' - precio por unidad (en esta empresa incluye IVA)
--- 'discount' - % de la casilla de descuento, 'price_subtotal' - cantidad x precio, menos descuento, sin impuestos,
--- 'price_total' - lo mismo pero con impuestos,'balance' - debe haber; en ventas sale negativo
--- 'company_id', 'date', 'partner_id' - compañía, fecha y cliente (repetidos aquí para filtrar fácil)
--- Hallazgo: también hay campos x_studio sin nombre ("New Campo relacionado").
+-- Result: account_move_line has the following columns useful for this analysis:
+-- 'move_id' - which document the line belongs to; it is the 'id' of account_move,
+-- 'product_id' - which product was sold, 'quantity' - how many units
+-- 'price_unit' - price per unit (in this company it includes VAT)
+-- 'discount' - % in the discount field, 'price_subtotal' - quantity x price, minus discount, excluding taxes,
+-- 'price_total' - the same but including taxes, 'balance' - debit/credit; negative for sales
+-- 'company_id', 'date', 'partner_id' - company, date and customer (repeated here for easy filtering)
+-- Finding: there are also unnamed x_studio fields ("New Campo relacionado").
 
--- 2.6 ¿Qué empresas hay en la base de datos y cuál es su id?
+-- 2.6 Which companies are in the database and what is their id?
 SELECT id, name
 FROM res_company
 ORDER BY id;
@@ -352,12 +352,12 @@ ORDER BY id;
  35 | CONHELA G.
  36 | CONHELA S.A.S
 (4 rows)*/
--- Resultado: hay 4 empresas, la que nos interesa es CONHELA (id=36) y HELADOS COLOMBIA (id=1).
+-- Result: there are 4 companies; the ones we care about are CONHELA (id=36) and HELADOS COLOMBIA (id=1).
 
 
 
 
---2.7 ¿Qué tipos de línea hay (display_type) en CONHELA en octubre?
+-- 2.7 What line types (display_type) are there at CONHELA in October?
 SELECT display_type AS tipo_linea,
        count(*) AS lineas
 FROM account_move_line
@@ -376,10 +376,10 @@ ORDER BY 2 DESC;
  line_section |      1
 (6 rows)
 */
--- Resultado: En 'Display_type' la unica columna de interes es 'product' - las líneas de productos vendidos o comprados: son las que se usan para ventas por producto
--- Ojo: esta consulta incluye todos los tipos de documento (ventas, compras, asientos), porque no filtra move_type.
+-- Result: in 'display_type' the only value of interest is 'product' - lines of products sold or purchased: these are the ones used for sales by product
+-- Note: this query includes every document type (sales, purchases, journal entries), because it does not filter move_type.
 
--- 2.7b ¿Cuántos productos distintos aparecen en las líneas de CONHELA en octubre?
+-- 2.7b How many distinct products appear on CONHELA's lines in October?
 SELECT count(*) AS lineas,
        count(DISTINCT product_id) AS productos_distintos
 FROM account_move_line
@@ -390,9 +390,9 @@ WHERE company_id = 36
 --------+---------------------
  131853 |                 286
 (1 row)*/
--- Resultado: 286 productos distintos vendidos o comprados en octubre en CONHELA.
+-- Result: 286 distinct products sold or purchased at CONHELA in October.
 
--- 2.8 ¿Cuántas facturas de venta tiene cada empresa en octubre 2026?
+-- 2.8 How many sales invoices does each company have in October 2026?
 SELECT company_id,
        count(*) AS facturas
 FROM account_move
@@ -406,6 +406,6 @@ ORDER BY company_id;
           1 |       10
          36 |     7715
 (2 rows)*/
--- Resultado (facturas de venta publicadas, octubre 2026): company 1 (HC): 10 facturas | company 36 (CONHELA): 7.715 facturas
--- HELACOL (2) y CONHELA G. (35) no tienen facturas: se puede filtrar solo la 36.
--- HC tiene pocas facturas porque le vende a CONHELA en pocas facturas grandes (por comprobar).
+-- Result (posted sales invoices, October 2026): company 1 (HC): 10 invoices | company 36 (CONHELA): 7,715 invoices
+-- HELACOL (2) and CONHELA G. (35) have no invoices: filtering only 36 is enough.
+-- HC has few invoices because it sells to CONHELA in a few large invoices (to be checked).

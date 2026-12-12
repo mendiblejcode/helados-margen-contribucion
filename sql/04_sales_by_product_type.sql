@@ -1,10 +1,10 @@
--- 04_ventas_por_tipo_de_producto.sql
--- Fase: 3. Calidad de datos
--- Pregunta: ¿Cuánto de la venta neta de octubre es helado, conos/accesorios y domicilios?
--- Base: producción (Odoo 19), solo lectura
--- Fecha: 10-dic-2026
+-- 04_sales_by_product_type.sql
+-- Phase: 3. Data quality
+-- Question: How much of October's net sales is ice cream, cones/accessories and deliveries?
+-- Database: production (Odoo 19), read-only
+-- Date: 10-Dec-2026
 
--- 04a ¿Qué familias de códigos de producto hay y qué contienen?
+-- 04a Which product code families exist and what do they contain?
 
 SELECT left(pp.default_code, 6) AS familia_codigo,
        count(*) AS productos,
@@ -61,12 +61,12 @@ ORDER BY familia_codigo;
  ​200-0          |         1 | Domicilio Origen Barranquilla
 (43 rows)*/
 
--- Resultado: 43 familias de códigos (ver tabla).
--- Hay familias de materias primas, insumos y activos (100-54 a 100-62, 300-14) y códigos raros (ADM, TIPS, UTI, IMP, 000-00).
--- Hallazgo: la última fila "200-0" es un domicilio con un carácter invisible delante del código;
--- por eso queda fuera de orden. LIKE '200-%' no lo detectaría.
+-- Result: 43 code families (see table).
+-- There are families of raw materials, supplies and assets (100-54 to 100-62, 300-14) and odd codes (ADM, TIPS, UTI, IMP, 000-00).
+-- Finding: the last row "200-0" is a delivery with an invisible character in front of the code;
+-- that is why it is out of order. LIKE '200-%' would not catch it.
 
--- 04b ¿Qué familias de producto aparecen en la venta neta de octubre?
+-- 04b Which product families appear in October's net sales?
 SELECT left(pp.default_code, 6) AS familia_codigo,
        min(pt.name->>'es_CO') AS ejemplo,
        count(*) AS lineas,
@@ -104,14 +104,14 @@ ORDER BY ventas_sin_iva DESC;
  100-25         | Vaso Sorpresa 45gr            |     86 |        2203877
  ​200-0          | Domicilio Origen Barranquilla |      2 |          12000
 (18 rows)*/
--- Resultado: 18 familias con ventas en octubre.
--- Helado: 15 familias (100-01 a 100-51) = $605.936.393
--- Reventa (100-57, solo conos): $18.218.459
--- Domicilios (200-01): $4.317.000 + "200-0" invisible: $12.000 = $4.329.000
--- Total = $628.483.852 (cuadra con la 03, diferencia de redondeo).
--- En noviembre el helado dio $605.948.391: incluía por error el domicilio invisible de $12.000. 
+-- Result: 18 families with sales in October.
+-- Ice cream: 15 families (100-01 to 100-51) = COP 605,936,393
+-- Resale (100-57, cones only): COP 18,218,459
+-- Deliveries (200-01): COP 4,317,000 + invisible "200-0": COP 12,000 = COP 4,329,000
+-- Total = COP 628,483,852 (matches 03, rounding difference).
+-- In November ice cream came to COP 605,948,391: it wrongly included the invisible COP 12,000 delivery.
 
--- 04c Venta neta de octubre por tipo de producto 
+-- 04c October net sales by product type
 
 SELECT CASE 
         WHEN replace(pp.default_code, chr(8203), '') LIKE '200-01-%' THEN 'domicilios'
@@ -136,10 +136,10 @@ ORDER BY ventas_sin_iva DESC;
  reventa    |    983 |       18218459
  domicilios |    683 |        4329000
 (3 rows)*/
--- Resultado (CONHELA, octubre 2026, venta neta por tipo de producto):
--- helado:     32.077 líneas, $605.936.391 (96,4%)
--- reventa:       983 líneas,  $18.218.459 (2,9%)
--- domicilios:    683 líneas,   $4.329.000 (0,7%)
--- Total = $628.483.850 (cuadra exacto con la 03).
--- El replace(..., chr(8203), '') clasificó bien el domicilio con carácter invisible.
--- Base del margen de helado: $605.936.391.
+-- Result (CONHELA, October 2026, net sales by product type):
+-- ice cream:   32,077 lines, COP 605,936,391 (96.4%)
+-- resale:         983 lines,  COP 18,218,459 (2.9%)
+-- deliveries:     683 lines,   COP 4,329,000 (0.7%)
+-- Total = COP 628,483,850 (matches 03 exactly).
+-- replace(..., chr(8203), '') correctly classified the delivery with the invisible character.
+-- Base for the ice cream margin: COP 605,936,391.

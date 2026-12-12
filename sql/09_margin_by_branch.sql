@@ -1,11 +1,40 @@
--- 10_exportar_tabla_margen.sql
--- Fase: 6. Análisis (exportación)
--- Qué hace: exporta la tabla de hechos de margen de helado de octubre
---           (sede + canal + lista + producto: unidades, ventas, costo, margen)
---           para Excel, Python y Power BI.
--- Base: producción (Odoo 19), solo lectura
--- Fecha: 10-dic-2026
+-- 09_margin_by_branch.sql
+-- Phase: 6. Analysis
+-- Question: What is the ice cream contribution margin at each branch?
+-- Database: production (Odoo 19), read-only
+-- Date: 10-Dec-2026
+-- 09a Which sales teams (branches) have invoices and credit notes in October?
+SELECT m.team_id AS equipo_id,
+       COALESCE(t.name->>'es_CO', t.name->>'en_US') AS equipo,
+       count(*) AS documentos,
+       round(sum(m.amount_untaxed_signed)) AS ventas_sin_iva
+FROM account_move AS m
+LEFT JOIN crm_team AS t ON t.id = m.team_id
+WHERE m.company_id = 36
+  AND m.move_type IN ('out_invoice', 'out_refund')
+  AND m.state = 'posted'
+  AND m.invoice_date BETWEEN '2026-10-01' AND '2026-10-31'
+GROUP BY m.team_id, equipo
+ORDER BY ventas_sin_iva DESC;
 
+/* equipo_id |                      equipo                       | documentos | ventas_sin_iva 
+-----------+---------------------------------------------------+------------+----------------
+        42 | Punto de Venta CONHELA Barranquilla 01            |       3577 |      391115941
+        44 | Punto de Venta CONHELA Cartagena 01               |       1645 |       82067608
+        43 | Punto de Venta CONHELA Santa Marta 01             |       1402 |       72004407
+        46 | Punto de Venta CONHELA Ciénaga 01                 |        988 |       55742952
+        38 | Lideres Comerciales PDV Barranquilla CONHELA      |        169 |       20326000
+        41 | Lideres Comerciales PDV Cartagena CONHELA         |         61 |        5603338
+        45 | Punto de Venta CONHELA Barranquilla 02 Sede NORTE |         31 |        1623605
+(7 rows)*/
+
+-- Result: 7 sales teams. Total COP 628,483,851 (matches 03).
+-- Branches: Barranquilla = 42 + 38 (Barranquilla sales leads) + 45 (Sede Norte, closed) = COP 413,065,546 (66%)
+--           Cartagena = 44 + 41 (Cartagena sales leads) = COP 87,670,946 (14%)
+--           Santa Marta = 43 = COP 72,004,407 (11%)
+--           Ciénaga = 46 = COP 55,742,952 (9%)
+
+-- 09b Ice cream contribution margin by branch, October 2026
 WITH lineas AS (
     SELECT l.id AS linea_id,
            l.move_id AS documento_id,
@@ -89,31 +118,19 @@ SELECT CASE
          WHEN t.equipo_id = 46 THEN 'Ciénaga'
          ELSE 'Sin sede'
        END AS sede,
-       CASE WHEN t.equipo_id IN (38, 41) THEN 'Líderes comerciales'
-            ELSE 'Punto de venta' END AS canal,
-       t.lista_id,
-       COALESCE(pl.name->>'es_CO', 'Sin lista') AS lista,
-       pp.default_code AS codigo,
-       left(pp.default_code, 6) AS familia,
-       pt.name->>'es_CO' AS producto,
-       round(sum(t.unidades), 2) AS unidades,
-       round(sum(t.venta), 2) AS ventas_sin_iva,
-       round(sum(t.unidades * t.costo_unitario), 2) AS costo,
-       round(sum(t.venta) - sum(t.unidades * t.costo_unitario), 2) AS mc
+       round(sum(t.venta)) AS ventas_sin_iva,
+       round(sum(t.unidades * t.costo_unitario)) AS costo,
+       round(sum(t.venta) - sum(t.unidades * t.costo_unitario)) AS mc,
+       round((sum(t.venta) - sum(t.unidades * t.costo_unitario)) / NULLIF(sum(t.venta), 0) * 100, 1) AS mc_pct
 FROM tabla_madre AS t
-LEFT JOIN product_pricelist AS pl ON pl.id = t.lista_id
-JOIN product_product AS pp ON pp.id = t.producto_id
-JOIN product_template AS pt ON pt.id = pp.product_tmpl_id
-GROUP BY 1, 2, 3, 4, 5, 6, 7
-ORDER BY sede, lista, codigo;
+GROUP BY sede
+ORDER BY ventas_sin_iva DESC;
 
--- Exportación (10-dic-2026):
---   \pset format csv
---   \o margen_octubre_2026.csv
---   (consulta 10)
---   \o
---   \pset format aligned
--- Resultado: 1.443 filas (sede + canal + lista + producto) + encabezado.
--- Columnas: sede, canal, lista_id, lista, codigo, familia, producto,
---           unidades, ventas_sin_iva, costo, mc
--- El CSV se guarda en data/ (no se sube a GitHub: datos reales de la empresa).
+-- Result (CONHELA ice cream, October 2026, by branch):
+-- Barranquilla: sales COP 397,226,876, CM 44.1% (64% of the total margin)
+-- Cartagena:    sales COP 86,600,147,  CM 47.6%
+-- Santa Marta:  sales COP 67,965,659,  CM 46.1%
+-- Ciénaga:      sales COP 54,143,708,  CM 46.9%
+-- Total: sales COP 605,936,390, cost COP 332,888,711, CM 45.1% (matches 07).
+-- Barranquilla has the lowest margin because it concentrates sales to distributors.
+-- This is contribution margin: each branch's expenses still have to be subtracted to see the profit.

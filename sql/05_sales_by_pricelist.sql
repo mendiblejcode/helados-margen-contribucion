@@ -1,10 +1,10 @@
--- 05_ventas_por_lista_de_precios.sql
--- Fase: 4. Exploración
--- Pregunta: ¿A qué lista de precios se vendió el helado en octubre?
--- Base: producción (Odoo 19), solo lectura
--- Fecha: 10-dic-2026
+-- 05_sales_by_pricelist.sql
+-- Phase: 4. Exploration
+-- Question: Which pricelist was the ice cream sold with in October?
+-- Database: production (Odoo 19), read-only
+-- Date: 10-Dec-2026
 
--- 05a-1 ¿Qué columnas tiene la tabla puente sale_order_line_invoice_rel?
+-- 05a-1 What columns does the bridge table sale_order_line_invoice_rel have?
 SELECT column_name AS  columna,
     data_type AS tipo
 FROM information_schema.columns
@@ -19,7 +19,7 @@ ORDER BY ordinal_position;
 Resultado: conocemos los nombres de las columnas de la tabla puente sale_order_line_invoice_rel, que son invoice_line_id y order_line_id, ambas de tipo integer. Esto nos permitirá entender cómo se relacionan las líneas de factura con las líneas de pedido de venta en Odoo.
 
 
--- 05a ¿Las facturas de octubre vienen del POS o de órdenes de venta?
+-- 05a Do October's invoices come from the POS or from sales orders?
 SELECT CASE
          WHEN EXISTS (SELECT 1
                       FROM pos_order AS po
@@ -42,14 +42,14 @@ WHERE m.company_id = 36
 GROUP BY origen
 ORDER BY ventas_sin_iva DESC;
 
--- Resultado (facturas de CONHELA, octubre 2026, por origen):
--- orden de venta: 2.027 facturas (26%), $420.259.411 (65%)
--- POS:            5.687 facturas (74%), $225.161.571 (35%)
--- sin origen:         1 factura,           $334.286
--- Total 7.715 facturas, $645.755.268 (cuadra con la 01).
--- El POS son muchas ventas pequeñas (~$40.000); las órdenes de venta, pocas y grandes (~$207.000).
+-- Result (CONHELA invoices, October 2026, by origin):
+-- sales order: 2,027 invoices (26%), COP 420,259,411 (65%)
+-- POS:         5,687 invoices (74%), COP 225,161,571 (35%)
+-- no origin:       1 invoice,         COP 334,286
+-- Total 7,715 invoices, COP 645,755,268 (matches 01).
+-- The POS is many small sales (~COP 40,000); sales orders are few and large (~COP 207,000).
 
--- 05b ¿Cuál es la factura de octubre sin origen (sin POS ni orden de venta)?
+-- 05b Which October invoice has no origin (no POS and no sales order)?
 SELECT m.name                          AS factura,
        m.invoice_date                  AS fecha,
        m.partner_id                    AS cliente_id,
@@ -74,10 +74,10 @@ WHERE m.company_id = 36
 -----------+------------+------------+---------------+------------
  ODCA27461 | 2026-10-25 |       5567 |        334286 |        101
 (1 row)*/
--- Resultado: 1 factura sin origen: ODCA27461 (Cartagena), 25-oct-2026, $334.286,
--- cliente_id 5567, creada por el usuario 101. No tiene lista de precios.
+-- Result: 1 invoice with no origin: ODCA27461 (Cartagena), 25-Oct-2026, COP 334,286,
+-- customer_id 5567, created by user 101. It has no pricelist.
 
--- 05b-1 ¿Quién es el cliente y quién creó la factura sin origen?
+-- 05b-1 Who is the customer and who created the invoice with no origin?
 SELECT m.name        AS factura,
        cli.name      AS cliente,
        usr_p.name    AS creada_por
@@ -88,15 +88,15 @@ JOIN res_partner  AS usr_p ON usr_p.id = usr.partner_id
 WHERE m.name = 'ODCA27461';
 /*   factura  |               cliente               |     creada_por     
 -----------+-------------------------------------+--------------------
- ODCA27461 | Cliente B (persona natural) | Sucursal Cartagena
+ ODCA27461 | Customer B (individual) | Sucursal Cartagena
 (1 row)*/
 
--- Resultado: ODCA27461 la creó el usuario "Sucursal Cartagena" directamente en
--- Contabilidad, sin POS ni orden de venta. Cliente: persona natural (cliente 5567).
--- Desviación de proceso: la sede debe facturar por el POS o con orden de venta
--- para que quede la lista de precios. En el análisis va al grupo "sin lista".
+-- Result: ODCA27461 was created by the user "Sucursal Cartagena" directly in
+-- Accounting, without POS or sales order. Customer: an individual (customer 5567).
+-- Process deviation: the branch should invoice through the POS or with a sales order
+-- so the pricelist is recorded. In the analysis it goes into the "no pricelist" group.
 
--- 05c Paso 1: líneas de helado de octubre (facturas y notas crédito), con CTE
+-- 05c Step 1: October ice cream lines (invoices and credit notes), with a CTE
 WITH lineas AS (
     SELECT l.id          AS linea_id,
            l.move_id     AS documento_id,
@@ -121,10 +121,10 @@ FROM lineas;
 --------+----------------
   32077 |      605936391
 (1 row)*/
--- Resultado: 32.077 líneas de helado, $605.936.391. Cuadra con la 04c:
--- el primer paso de la CTE (lineas) está bien construido.
+-- Result: 32,077 ice cream lines, COP 605,936,391. Matches 04c:
+-- the first step of the CTE (lineas) is built correctly.
 
--- 05d Venta neta de helado de octubre por lista de precios
+-- 05d October ice cream net sales by pricelist
 WITH lineas AS (
     SELECT l.id          AS linea_id,
            l.move_id     AS documento_id,
@@ -194,10 +194,10 @@ ORDER BY ventas_sin_iva DESC;
       190 | Tarifa Horeca                             | POS            |      9 |         194508
       132 | Tarifa Socios (-20% en Todos los helados) | POS            |      2 |          79328
 (20 rows)*/
--- Resultado: 20 filas (lista x origen). Total 32.077 líneas, $605.936.390 (cuadra con la 05c).
--- Por lista (ambos orígenes): Mayorista (1) 47,2% | Distribuidor (149) 31,0% |
--- Full Service 6,7% | Subdistribuidor 5,1% | Cremeros 4,7% | Fitness 2,1% |
--- Publico 1,4% | resto < 1% cada una | sin origen 0,1% ($709.664, 30 líneas).
--- La Tarifa Publico (precio sugerido) es solo el 1,4%: casi todo se vende con precios especiales.
--- La lista duplicada "Tarifa Mayorista" (id 200) no tuvo ventas.
+-- Result: 20 rows (pricelist x origin). Total 32,077 lines, COP 605,936,390 (matches 05c).
+-- By pricelist (both origins): Wholesale (1) 47.2% | Distributor (149) 31.0% |
+-- Full Service 6.7% | Sub-distributor 5.1% | Cremeros 4.7% | Fitness 2.1% |
+-- Public 1.4% | the rest < 1% each | no origin 0.1% (COP 709,664, 30 lines).
+-- The Public pricelist (suggested retail price) is only 1.4%: almost everything is sold at special prices.
+-- The duplicate pricelist "Tarifa Mayorista" (id 200) had no sales.
 

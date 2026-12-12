@@ -1,8 +1,8 @@
--- 02_notas_credito_octubre.sql
--- Fase: 3. Calidad de datos
--- Pregunta: ¿Cuántas notas crédito hubo en octubre y cuánto restan a las ventas?
--- Base: producción (Odoo 19), solo lectura
--- Fecha: 10-dic-2026
+-- 02_october_credit_notes.sql
+-- Phase: 3. Data quality
+-- Question: How many credit notes were there in October and how much do they subtract from sales?
+-- Database: production (Odoo 19), read-only
+-- Date: 10-Dec-2026
 
 SELECT count(*) AS notas_credito,
         round(sum(amount_untaxed_signed)) AS total_notas_credito
@@ -15,10 +15,10 @@ WHERE company_id = 36
 ---------------+---------------------
            158 |           -17271417
 (1 row)*/
--- Resultado: 158 notas crédito y un total de $17.271.417 que restan a las ventas.
--- Sale negativo porque amount_untaxed_signed tiene signo (las notas crédito restan).
+-- Result: 158 credit notes totaling COP 17,271,417 subtracted from sales.
+-- It is negative because amount_untaxed_signed is signed (credit notes subtract).
 
--- 02b ¿De qué mes son las facturas que anulan las notas crédito de octubre?
+-- 02b Which month are the invoices reversed by October's credit notes from?
 
 SELECT to_char(fac.invoice_date, 'YYYY-MM') AS mes_factura_original,
        count(*) AS notas_credito,
@@ -36,13 +36,13 @@ ORDER BY mes_factura_original;
  2026-10              |           157 |     -17168055
                       |             1 |       -103361
 (2 rows) */
--- Resultado (notas crédito de octubre según el mes de la factura que anulan):
--- 2026-10: 157 notas, -$17.168.055 | sin factura (NULL): 1 nota, -$103.361
--- Total 158, igual que la consulta 02: el LEFT JOIN no perdió ninguna nota.
--- Todas las notas de octubre anulan facturas de octubre; 1 no está ligada a ninguna factura.
--- Con JOIN normal se habría perdido la nota sin factura.
+-- Result (October credit notes by month of the invoice they reverse):
+-- 2026-10: 157 notes, -COP 17,168,055 | no invoice (NULL): 1 note, -COP 103,361
+-- Total 158, same as query 02: the LEFT JOIN did not lose any note.
+-- All October notes reverse October invoices; 1 is not linked to any invoice.
+-- With a plain JOIN, the note without an invoice would have been lost.
 
--- 02c ¿Hay facturas de octubre anuladas con notas crédito de meses posteriores?
+-- 02c Are there October invoices reversed by credit notes from later months?
 SELECT to_char(nc.invoice_date, 'YYYY-MM') AS mes_nota_credito,
        count(*) AS notas_credito,
        round(sum(nc.amount_untaxed_signed)) AS valor_sin_iva
@@ -59,11 +59,11 @@ ORDER BY mes_nota_credito;
 ------------------+---------------+---------------
  2026-11          |             5 |      -2196866
 (1 row) */
--- Resultado: facturas de octubre anuladas según el mes de la nota crédito
--- 2026-10: 157 notas, -$17.168.055 | 2026-11: 5 notas, -$2.196.866
--- Hay 5 facturas de octubre anuladas en noviembre que la consulta 02 no ve.
+-- Result: October invoices reversed, by month of the credit note
+-- 2026-10: 157 notes, -COP 17,168,055 | 2026-11: 5 notes, -COP 2,196,866
+-- There are 5 October invoices reversed in November that query 02 does not see.
 
--- 02d Detalle de las facturas de octubre anuladas en noviembre
+-- 02d Detail of the October invoices reversed in November
 SELECT nc.name AS nota_credito,
        nc.invoice_date AS fecha_nota_credito,
        fac.name AS factura_anulada,
@@ -87,11 +87,11 @@ ORDER BY nc.invoice_date;
  NC1491       | 2026-11-11         | ODBQ65076       | 2026-10-29            |      12571 |               -332773 | 2
  NC1492       | 2026-11-11         | ODBQ65079       | 2026-10-29            |      12571 |              -1678655 | 2
 (5 rows)*/
--- Resultado: 5 facturas de octubre anuladas en noviembre, todas con motivo DIAN 2 (anulación).
--- Tres se anularon 1-3 días después de facturar (patrón típico de corrección).
--- El cliente 12571 tiene 2 facturas anuladas por $2.011.428 (92% del total).
+-- Result: 5 October invoices reversed in November, all with DIAN reason 2 (cancellation).
+-- Three were cancelled 1-3 days after invoicing (typical correction pattern).
+-- Customer 12571 has 2 cancelled invoices for COP 2,011,428 (92% of the total).
 
--- 02e Facturas de los clientes con anulaciones, 29-oct a 30-nov
+-- 02e Invoices of the customers with cancellations, 29-Oct to 30-Nov
 SELECT partner_id AS cliente_id,
         name AS factura,
         invoice_date AS fecha_factura,
@@ -119,14 +119,14 @@ ORDER BY partner_id, invoice_date;
      134541 | ODBQ65550 | 2026-10-31    |                 64471 | posted         | paid
 (10 rows)*/
 
--- Resultado de las 5 facturas de octubre anuladas en noviembre:
--- 12571: 2 facturas re-facturadas el mismo día por el mismo valor (corrección, $2.011.428)
--- 134541: factura duplicada el 31-oct; se anuló una y quedó la otra ($64.471)
--- 126095: anulación real, sin factura nueva ($55.462)
--- 134404: inconsistencia: la nota apunta a ODBQ65101 (pagada) pero la revertida es ODBQ65784 (revisar en Odoo)
--- Conclusión: el 92% fueron correcciones; la venta sí ocurrió en octubre.
+-- Result for the 5 October invoices reversed in November:
+-- 12571: 2 invoices re-issued the same day for the same amount (correction, COP 2,011,428)
+-- 134541: duplicate invoice on 31-Oct; one was cancelled and the other kept (COP 64,471)
+-- 126095: real cancellation, no new invoice (COP 55,462)
+-- 134404: inconsistency: the note points to ODBQ65101 (paid) but the reversed one is ODBQ65784 (check in Odoo)
+-- Conclusion: 92% were corrections; the sale did happen in October.
 
--- 02f Facturas y notas crédito del cliente 134404, 25-oct a 30-nov
+-- 02f Invoices and credit notes of customer 134404, 25-Oct to 30-Nov
 SELECT m.name AS documento,
        m.move_type AS tipo_documento,
        m.invoice_date AS fecha_documento,
@@ -147,14 +147,14 @@ ORDER BY m.invoice_date, m.name;
  NC1473    | out_refund     | 2026-11-03      |        -65504 | paid        | ODBQ65101
  ODBQ65784 | out_invoice    | 2026-11-03      |         36933 | reversed    | 
 (3 rows)*/
--- Explicación (confirmada con contabilidad):
--- Cambio de factura con devolución parcial. ODBQ65101 ($77.950 con IVA) se pagó en efectivo el 30-oct.
--- El 3-nov se anuló con NC1473, se emitió ODBQ65784 ($43.950 con IVA) y se devolvieron
--- $34.000 en efectivo (CM01/2026/20007). 77.950 - 43.950 = 34.000.
--- La NC1473 se cruzó contra la factura nueva y no contra la anulada: por eso ODBQ65784
--- figura 'reversed' y ODBQ65101 'paid'. En plata cuadra; el estado de pago confunde.
+-- Explanation (confirmed with accounting):
+-- Invoice exchange with a partial return. ODBQ65101 (COP 77,950 incl. VAT) was paid in cash on 30-Oct.
+-- On 3-Nov it was cancelled with NC1473, ODBQ65784 was issued (COP 43,950 incl. VAT) and
+-- COP 34,000 was refunded in cash (CM01/2026/20007). 77,950 - 43,950 = 34,000.
+-- NC1473 was matched against the new invoice instead of the cancelled one: that is why ODBQ65784
+-- shows 'reversed' and ODBQ65101 'paid'. In cash terms it balances; the payment state is misleading.
 
--- 02g ¿Notas crédito de octubre cuya factura se rehízo en noviembre?
+-- 02g October credit notes whose invoice was redone in November?
 SELECT CASE 
         WHEN EXISTS(
             SELECT 1
@@ -184,8 +184,8 @@ GROUP BY caso;
  refacturada en noviembre    |            34 |      -1283613
 (2 rows)*/
 
--- Resultado (157 notas crédito de octubre con factura):
--- no refacturada en noviembre: 123 notas, -$15.884.442
--- refacturada en noviembre (mismo cliente y mismo valor, 1-15 nov): 34 notas, -$1.283.613
--- Es un máximo: algunas pueden ser compras normales repetidas por el mismo valor.
--- Peor caso: el criterio contable subestima octubre en $1,28 M (0,2%). Criterio contable confirmado.
+-- Result (157 October credit notes with an invoice):
+-- not re-invoiced in November: 123 notes, -COP 15,884,442
+-- re-invoiced in November (same customer and same amount, 1-15 Nov): 34 notes, -COP 1,283,613
+-- It is an upper bound: some may be normal purchases repeated for the same amount.
+-- Worst case: the accounting criterion understates October by COP 1.28 M (0.2%). Accounting criterion confirmed.

@@ -1,90 +1,96 @@
-# Margen de contribución real · Helados Colombia
+# The Real Contribution Margin · Helados Colombia
 
-Análisis del margen de contribución de la venta de helado de una distribuidora familiar (CONHELA S.A.S.), a partir de los datos de su ERP (Odoo), con **SQL**, **Python (pandas)** y **Power BI**.
+*[Leer en español](README.es.md)*
 
-> **En una línea:** el reporte que usaba la empresa mostraba un margen del **57,7%** para octubre de 2026. Reconstruyendo el cálculo desde los datos crudos, el margen real fue **45,1%**.
+An analysis of the contribution margin on ice cream sales at a family-owned distributor (CONHELA S.A.S.), built from its ERP data (Odoo) with **SQL**, **Python (pandas)** and **Power BI**.
 
-![Tablero de margen](powerbi/tablero_resumen.png)
+> **In one line:** the report the company relied on showed a **57.7%** margin for October 2026. Rebuilding the calculation from the raw data, the real margin was **45.1%**.
 
+![Margin dashboard](powerbi/dashboard_summary.png)
 
-## Contexto
+## Context
 
-Helados Colombia es una fábrica de helados de Barranquilla (Colombia). Su distribuidora, CONHELA, le compra el producto y lo vende en 4 sedes (Barranquilla, Cartagena, Santa Marta y Ciénaga), con distintas listas de precios (mayorista, distribuidores, etc.).
+Helados Colombia is an ice cream factory in Barranquilla, Colombia. Its distributor, CONHELA, buys the product from the factory and sells it through 4 branches (Barranquilla, Cartagena, Santa Marta and Ciénaga), using different pricelists (wholesale, distributors, etc.).
 
-Llegué a la empresa a inicios de septiembre de 2026 a apoyar el área de datos. La gerencia tomaba decisiones con un reporte mensual de margen hecho en Excel, y al revisarlo encontré que no coincidía con la contabilidad.
+I joined the company in early September 2026 to support the data area. Management was making decisions based on a monthly margin report built in Excel, and when I reviewed it I found it did not match the accounting records.
 
-Más detalle del negocio en [`docs/01_negocio.md`](docs/01_negocio.md).
+More detail on the business in [`docs/01_business_context.md`](docs/01_business_context.md).
 
-## El problema
+## The problem
 
-El reporte anterior calculaba el margen con supuestos que no correspondían a la realidad:
+The previous report calculated the margin on assumptions that did not reflect reality:
 
-- **Costo mal calculado:** tomaba el valor facturado por la fábrica y le quitaba el IVA (÷ 1,19), pero dejaba por fuera el **ICUI** (impuesto del 20% a ultraprocesados), que para la distribuidora sí es costo.
-- **Precios teóricos en lugar de precios facturados:** usaba bloques de descuento fijos (0%, 20%, 25%) y no las listas de precios reales con las que se vendió cada factura.
+- **Cost was miscalculated:** it took the amount invoiced by the factory and removed VAT (÷ 1.19), but left out the **ICUI** (Colombia's 20% tax on ultra-processed products), which *is* a cost for the distributor because it cannot be deducted.
+- **Theoretical prices instead of invoiced prices:** it used fixed discount bands (0%, 20%, 25%) instead of the actual pricelists each invoice was sold with.
 
-## Qué hice
+## What I did
 
-| Etapa | Herramienta | Qué se hizo |
+| Stage | Tool | What was done |
 |---|---|---|
-| 1. Explorar | SQL (PostgreSQL) | Entender el esquema de Odoo: facturas, líneas, notas crédito, listas de precios y punto de venta. |
-| 2. Validar | SQL | Cuadrar las líneas de venta contra el total contable y decidir el tratamiento de las notas crédito. |
-| 3. Calcular octubre | SQL | Margen por lista de precios, por producto y por sede. |
-| 4. Automatizar el año | Python (pandas) | Exportar los datos crudos y armar una función que calcula cualquier mes. Resultado: enero a noviembre de 2026. |
-| 5. Investigar | Python + SQL | Explicar por qué sube el margen en abril y por qué baja en octubre, hasta llegar a las facturas puntuales. |
-| 6. Visualizar | Power BI | Tablero con resumen, tendencia, sedes, listas y productos. |
+| 1. Explore | SQL (PostgreSQL) | Understand the Odoo schema: invoices, lines, credit notes, pricelists and point of sale. |
+| 2. Validate | SQL | Reconcile sales lines against the accounting totals and decide how to treat credit notes. |
+| 3. Compute October | SQL | Margin by pricelist, by product and by branch. |
+| 4. Automate the year | Python (pandas) | Export the raw data and build a function that computes any month. Result: January to November 2026. |
+| 5. Investigate | Python + SQL | Explain why the margin rises in April and drops in October, down to the individual invoices. |
+| 6. Visualize | Power BI | Dashboard with summary, trend, branches, pricelists and products. |
 
-Todo el proceso, paso a paso y con los errores que cometí y cómo los corregí, está en la [**bitácora**](bitacora.md).
+The whole process, step by step, including the mistakes I made and how I fixed them, is in the [**project logbook**](logbook.md).
 
-### Reglas de cálculo
+### Calculation rules
 
-- **Venta** = valor facturado sin IVA, neto de notas crédito (criterio contable).
-- **Costo** = precio de compra a la fábrica × 1,20 (ICUI). El IVA no es costo, porque es descontable.
-- Se usa el costo de las compras del mes; si un producto no se compró ese mes, se toma su última compra anterior.
-- **Mc %** = (venta − costo) / venta.
-- Solo helado (códigos `100-`), sin productos de reventa como conos o cucharas.
+- **Sales** = invoiced amount excluding VAT, net of credit notes (accounting criterion).
+- **Cost** = purchase price from the factory × 1.20 (ICUI). VAT is not a cost, because it is deductible.
+- The cost of the month's purchases is used; if a product was not purchased that month, its last previous purchase is used.
+- **CM %** = (sales − cost) / sales.
+- Ice cream only (codes `100-`), excluding resale products such as cones or spoons.
 
-### Comprobaciones
+All amounts are in Colombian pesos (COP). "M" means millions of pesos.
 
-- SQL y Python dan el mismo resultado para octubre: 32.077 líneas, venta $605,9 M y Mc% 45,1%.
-- La tabla final exportada para Power BI suma exactamente lo mismo que el cálculo mes a mes de Python.
-- Power BI reproduce los mismos porcentajes por mes, sede y lista.
+### Checks
 
-## Hallazgos
+- SQL and Python give the same result for October: 32,077 lines, sales of COP 605.9 M and a 45.1% CM.
+- The final table exported to Power BI adds up exactly to Python's month-by-month calculation.
+- Power BI reproduces the same percentages by month, branch and pricelist.
 
-1. **El margen real de enero a noviembre fue 46,1%**, no cercano al 58% que sugería el reporte anterior.
-2. **Abril fue el mejor mes (49,7%)** por un aumento de precios el 1 de abril. Por ejemplo, el producto más vendido subió 27% ($5.546 → $7.059 sin IVA). El costo de compra se mantuvo casi constante todo el año.
-3. **La baja de octubre (45,1%) no vino del costo.** Se explica en parte por **una sola factura** a un cliente institucional (Cliente A), con 7.227 unidades a un precio 30% por debajo de la lista. Esa venta fue casi la mitad de las unidades del mes de ese producto.
-4. **Hallazgo de control:** en abril, al mismo cliente se le dio 20% de descuento registrado en el campo "descuento". En octubre, el 30% se aplicó **cambiando el precio unitario a mano**, así que en el sistema no aparece como descuento.
-5. **Por sede:** Cartagena tiene el mayor margen (49,0%) y Barranquilla el menor (44,5%). Pero en la lista mayorista Barranquilla está al nivel de las demás (52,5%): su margen total es más bajo por la **mezcla**, porque vende más a listas de distribuidor.
-6. **Por producto:** de los cuatro productos que más venden, tres dejan menos margen que el promedio (46,1%): Vaso 200g ($1.243 M, 43,3%), Helado 10 Lts Sencillo ($696 M, 40,9%) y Mini Choqui ($691 M, 43,7%). El único grande con buen margen es el Vasito Colombia (52,0%). Por su volumen, una mejora pequeña en el precio o el costo de esos tres mueve mucho el margen total.
-![Página de productos](powerbi/tablero_productos.png)
+## Findings
 
-## Estructura del repositorio
+1. **The real margin from January to November was 46.1%**, nowhere near the ~58% the previous report suggested.
+2. **April was the best month (49.7%)** because of a price increase on April 1. For example, the best-selling product went up 27% (COP 5,546 → 7,059 before VAT). The purchase cost stayed almost flat all year.
+3. **October's drop (45.1%) did not come from cost.** It is partly explained by **a single invoice** to an institutional customer (Customer A): 7,227 units at a price 30% below the pricelist. That sale was almost half of that product's units for the month.
+4. **Internal-control finding:** in April, the same customer got a 20% discount recorded in the "discount" field. In October, the 30% was applied by **manually changing the unit price**, so the system does not show it as a discount.
+5. **By branch:** Cartagena has the highest margin (49.0%) and Barranquilla the lowest (44.5%). But on the wholesale pricelist Barranquilla is on par with the others (52.5%): its overall margin is lower because of the **mix** — it sells more through distributor pricelists.
+6. **By product:** of the four best-selling products, three earn less than the average margin (46.1%): Vaso 200g (COP 1,243 M, 43.3%), Helado 10 Lts Sencillo (COP 696 M, 40.9%) and Mini Choqui (COP 691 M, 43.7%). The only large product with a strong margin is Vasito Colombia (52.0%). Given their volume, a small improvement in the price or cost of those three moves the total margin significantly.
+
+![Products page](powerbi/dashboard_products.png)
+
+## Repository structure
 
 ```
-├── sql/          Consultas SQL numeradas, con el resultado comentado debajo de cada una
-├── python/       Cuaderno Jupyter con el cálculo de todos los meses
-├── powerbi/      Tema de colores y capturas del tablero
-├── docs/         Contexto del negocio
-├── bitacora.md   Diario del proyecto: qué hice, qué aprendí y qué comprobé en cada paso
-└── data/         (no se sube) Datos crudos exportados de Odoo
+├── sql/          Numbered SQL queries, each with its result commented underneath
+├── python/       Jupyter notebook with the calculation for every month
+├── powerbi/      Color theme and dashboard screenshots
+├── docs/         Business context
+├── logbook.md    Project logbook: what I applied, learned and checked at each step
+└── data/         (not uploaded) Raw data exported from Odoo
 ```
 
-## Herramientas
+**About the language of the data:** the source system, the dashboards and the column and variable names in the code are in Spanish, because that is the language of the company's data. The main ones are: `venta` = sales, `costo` = cost, `mc` = contribution margin, `lista` = pricelist, `sede` = branch, `producto` = product, `unidades` = units, `mes` = month. The [business context](docs/01_business_context.md) includes a full glossary.
 
-- **SQL**: PostgreSQL (base de datos de Odoo 19), en modo solo lectura.
+## Tools
+
+- **SQL**: PostgreSQL (Odoo 19 database), read-only.
 - **Python 3**: pandas, Jupyter (VS Code).
-- **Power BI Desktop**: medidas en DAX, formato condicional, tema propio.
+- **Power BI Desktop**: DAX measures, conditional formatting, custom theme.
 - **Git / GitHub**.
 
-## Privacidad
+## Privacy
 
-Los datos crudos y el archivo de Power BI no se publican. El nombre del cliente de las ventas grandes está anonimizado ("Cliente A"). La empresa aprobó la publicación del tablero y las cifras de este repositorio.
+The raw data and the Power BI file are not published. The name of the customer behind the large sales is anonymized ("Customer A"). The company approved publishing the dashboard and the figures in this repository.
 
-## Sobre mí y el uso de IA
+## About me and my use of AI
 
-Soy ingeniero civil con maestría en ingeniería ambiental, en transición al análisis de datos de manera autodidacta y junto a Bootcamps y cursos. Este es mi primer proyecto con datos reales de una empresa.
+I am a civil engineer with a master's degree in environmental engineering, transitioning into data analytics through self-study, bootcamps and courses. This is my first project with a real company's data.
 
-Usé IA (Claude) como tutor: me guiaba en cada paso y yo escribía y ejecutaba las consultas y el código, verificaba los resultados y tomaba las decisiones. Mi regla fue no avanzar con nada que no pudiera explicar. Por eso la bitácora registra, en cada paso, qué apliqué, qué aprendí y qué comprobé.
+I used AI (Claude) as a tutor: it guided me through each step, while I wrote and ran the queries and the code, verified the results and made the decisions. My rule was not to move forward with anything I could not explain. That is why the logbook records, for every step, what I applied, what I learned and what I checked.
 
-[LinkedIn](https://linkedin.com/in/jlopez-2a3a84243) · [juanferlopezmendible@gmail.com](mailto:juanferlopezmendible@gmail.com).
+[LinkedIn](https://linkedin.com/in/jlopez-2a3a84243) · [juanferlopezmendible@gmail.com](mailto:juanferlopezmendible@gmail.com)
