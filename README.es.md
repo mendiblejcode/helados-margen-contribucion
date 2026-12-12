@@ -15,7 +15,7 @@ Helados Colombia es una fábrica de helados de Barranquilla (Colombia). Su distr
 
 Llegué a la empresa a inicios de septiembre de 2026 a apoyar el área de datos. La gerencia tomaba decisiones con un reporte mensual de margen hecho en Excel, y al revisarlo encontré que no coincidía con la contabilidad.
 
-Más detalle del negocio (en inglés) en [`docs/01_business_context.md`](docs/01_business_context.md).
+Más detalle del negocio en [`docs/01_business_context.es.md`](docs/01_business_context.es.md) (también [en inglés](docs/01_business_context.md)).
 
 ## El problema
 
@@ -67,7 +67,7 @@ Todo el proceso, paso a paso y con los errores que cometí y cómo los corregí,
 ├── sql/          Consultas SQL numeradas, con el resultado comentado debajo de cada una
 ├── python/       Cuaderno Jupyter con el cálculo de todos los meses
 ├── powerbi/      Tema de colores y capturas del tablero
-├── docs/         Contexto del negocio (en inglés)
+├── docs/         Contexto del negocio (en español e inglés)
 ├── logbook.es.md Bitácora del proyecto: qué hice, qué aprendí y qué comprobé en cada paso
 ├── logbook.md    La misma bitácora en inglés
 └── data/         (no se sube) Datos crudos exportados de Odoo

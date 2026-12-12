@@ -1,5 +1,7 @@
 # Business context
 
+*English version. [Leer en español](01_business_context.es.md).*
+
 This document covers what you need to understand the analysis: who sells to whom, how cost is calculated and how sales are organized.
 
 ## The two companies

@@ -14,7 +14,7 @@ Helados Colombia is an ice cream factory in Barranquilla, Colombia. Its distribu
 
 I joined the company in early September 2026 to support the data area. Management was making decisions based on a monthly margin report built in Excel, and when I reviewed it I found it did not match the accounting records.
 
-More detail on the business in [`docs/01_business_context.md`](docs/01_business_context.md).
+More detail on the business in [`docs/01_business_context.md`](docs/01_business_context.md) (also available [in Spanish](docs/01_business_context.es.md)).
 
 ## The problem
 
@@ -69,7 +69,7 @@ All amounts are in Colombian pesos (COP). "M" means millions of pesos.
 ├── sql/          Numbered SQL queries, each with its result commented underneath
 ├── python/       Jupyter notebook with the calculation for every month
 ├── powerbi/      Color theme and dashboard screenshots
-├── docs/         Business context
+├── docs/         Business context (English and Spanish)
 ├── logbook.md    Project logbook: what I applied, learned and checked at each step
 ├── logbook.es.md Spanish version of the logbook
 └── data/         (not uploaded) Raw data exported from Odoo
